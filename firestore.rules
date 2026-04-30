@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == "atacadinhola@gmail.com" && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'price', 'image', 'order', 'updatedAt']) &&
+             data.keys().size() >= 5 && data.keys().size() <= 6 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             data.price is string && data.price.size() > 0 && data.price.size() <= 50 &&
+             data.image is string && data.image.size() > 0 && data.image.size() <= 1000 &&
+             data.order is number &&
+             (!data.keys().contains('imageScale') || data.imageScale is number) &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['updatedAt']) &&
+             data.keys().size() >= 2 && data.keys().size() <= 3 &&
+             (!data.keys().contains('marqueeText') || (data.marqueeText is string && data.marqueeText.size() > 0 && data.marqueeText.size() <= 1000)) &&
+             (!data.keys().contains('phoneNumber') || (data.phoneNumber is string && data.phoneNumber.size() > 0 && data.phoneNumber.size() <= 100)) &&
+             data.updatedAt == request.time;
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidSettings(request.resource.data);
+    }
+
+    match /products/{productId} {
+      allow read: if true; // Public can see offers
+      
+      allow create: if isAdmin() && 
+                    isValidId(productId) && 
+                    isValidProduct(request.resource.data);
+                    
+      allow update: if isAdmin() && 
+                    isValidProduct(request.resource.data) &&
+                    (request.resource.data.diff(resource.data).affectedKeys().hasAny(['name', 'price', 'image', 'order', 'updatedAt', 'imageScale']));
+                    
+      allow delete: if isAdmin();
+    }
+  }
+}

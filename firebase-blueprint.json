@@ -1,0 +1,39 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A supermarket offer product",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the product" },
+        "price": { "type": "string", "description": "Price as a string (e.g., 5,99)" },
+        "image": { "type": "string", "description": "URL of the product image" },
+        "imageScale": { "type": "number", "description": "Manual scale for image (default 100)" },
+        "order": { "type": "number", "description": "Display sequence order" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "price", "image", "order"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global application settings",
+      "type": "object",
+      "properties": {
+        "marqueeText": { "type": "string", "description": "The scrolling text in the footer" },
+        "phoneNumber": { "type": "string", "description": "The phone number shown in the header" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    }
+  },
+  "firestore": {
+    "products": {
+      "schema": "Product",
+      "description": "Collection of offer products"
+    },
+    "settings": {
+      "schema": "AppSettings",
+      "description": "Collection for individual app settings (e.g., global document)"
+    }
+  }
+}
